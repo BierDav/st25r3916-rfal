@@ -861,7 +861,7 @@ mod tests {
 
         // A new session starts clean.
         fake.irq = true;
-        assert_eq!(enter(&mut fake, || st25r3916_rfal_irq_is_high()), Ok(true));
+        enter(&mut fake, || assert!(st25r3916_rfal_irq_is_high())).unwrap();
     }
 
     #[test]
@@ -883,7 +883,7 @@ mod tests {
         assert!(!st25r3916_rfal_irq_is_high());
         assert_eq!(fake.irq_reads, reads);
         // And a new session works.
-        assert_eq!(enter(&mut fake, || st25r3916_rfal_irq_is_high()), Ok(true));
+        enter(&mut fake, || assert!(st25r3916_rfal_irq_is_high())).unwrap();
     }
 
     #[test]
@@ -943,7 +943,11 @@ mod tests {
         // Cleared ISR: nothing is called.
         st25r3916_rfal_set_isr(None);
         fake.irq = true;
-        enter(&mut fake, || st25r3916_rfal_service_irq()).unwrap();
+        enter(&mut fake, || {
+            st25r3916_rfal_service_irq();
+            assert!(st25r3916_rfal_irq_is_high(), "no ISR cleared the line");
+        })
+        .unwrap();
         assert_eq!(ISR_CALLS.load(SeqCst), 3);
     }
 
